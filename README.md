@@ -135,8 +135,8 @@ Pour développer contre le fork natif : installer les dépendances, puis exécut
 
 La version 1.1.1 lit les chemins depuis les données du tour DSH 0.2, ignore les tours sans fichier et limite les vérifications automatiques à la session courante.
 
-## DSH 0.2.1 compatibility
+## DSH Desktop compatibility
 
-This version targets DSH `0.2.2-rc.5`; the manifest declares this tested runtime through `engines.dsh`. Earlier plugin versions remain available in Git history for DSH `0.2.0-rc.1`.
+This version targets DSH `0.2.3-alpha.2`; the manifest declares this tested runtime through `engines.dsh`. Earlier plugin versions remain available in Git history for DSH `0.2.0-rc.1`.
 
 Version 1.1.3 also resolves persisted sessions without activating an agent. File links work immediately after restarting DSH, including relative paths from cold session headers.

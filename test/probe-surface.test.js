@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { apply } from '../lib/index.js'
 
-function routes(cwdDir, persistence) {
+function routes(cwdDir, persistence, workspaceFiles) {
   const registered = new Map()
   const settingsStore = { extraProbeRoots: [] }
   const settingsScope = {
@@ -21,7 +21,7 @@ function routes(cwdDir, persistence) {
       settings: { register: () => settingsScope },
       effect: (install) => { install() },
     }),
-    get: (name) => name === 'sessionPersistence' ? persistence : undefined,
+    get: (name) => name === 'sessionPersistence' ? persistence : name === 'workspaceFiles' ? workspaceFiles : undefined,
     effect: (mount) => { mount() },
   }, { extraProbeRoots: { get: () => settingsStore.extraProbeRoots } })
   return registered
@@ -158,5 +158,19 @@ test('resolves fallback directories from current persistence snapshots', async (
   } finally {
     rmSync(cwd, { recursive: true, force: true })
     rmSync(other, { recursive: true, force: true })
+  }
+})
+
+test('resolves relative links only inside the current Desktop workspace after a switch', async () => {
+  const original = mkdtempSync(join(tmpdir(), 'fm-original-'))
+  const current = mkdtempSync(join(tmpdir(), 'fm-current-'))
+  try {
+    writeFileSync(join(original, 'old.txt'), '')
+    writeFileSync(join(current, 'new.txt'), '')
+    const handlers = routes(original, undefined, { scopeOf: async () => ({ workspaceRoot: current }) })
+    assert.deepEqual((await checkOn(handlers, ['old.txt', 'new.txt'])).valid, ['new.txt'])
+  } finally {
+    rmSync(original, { recursive: true, force: true })
+    rmSync(current, { recursive: true, force: true })
   }
 })
