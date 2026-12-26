@@ -167,10 +167,35 @@ test('resolves relative links only inside the current Desktop workspace after a 
   try {
     writeFileSync(join(original, 'old.txt'), '')
     writeFileSync(join(current, 'new.txt'), '')
-    const handlers = routes(original, undefined, { scopeOf: async () => ({ workspaceRoot: current }) })
+    const handlers = routes(original, undefined, {
+      scopeOf: async () => ({
+        roots: [{ host: { kind: 'local' }, rootDir: current }],
+      }),
+    })
     assert.deepEqual((await checkOn(handlers, ['old.txt', 'new.txt'])).valid, ['new.txt'])
   } finally {
     rmSync(original, { recursive: true, force: true })
     rmSync(current, { recursive: true, force: true })
+  }
+})
+
+test('refuses local access when workspaceFiles reports a remote-only session scope', async () => {
+  const original = mkdtempSync(join(tmpdir(), 'fm-remote-only-'))
+  try {
+    writeFileSync(join(original, 'local.txt'), '')
+    const handlers = routes(original, undefined, {
+      scopeOf: async () => ({
+        roots: [{ host: { kind: 'remote' }, rootDir: '/remote/project' }],
+      }),
+    })
+    const res = response()
+    await handlers.get('/api/file-mentions/check').handler(
+      request(JSON.stringify({ sessionId: 's1', paths: ['local.txt'] })),
+      res,
+    )
+    assert.equal(res.status, 400)
+    assert.deepEqual(res.body.valid, [])
+  } finally {
+    rmSync(original, { recursive: true, force: true })
   }
 })
